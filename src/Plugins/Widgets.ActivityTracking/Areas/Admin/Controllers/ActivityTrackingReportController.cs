@@ -101,6 +101,7 @@ public class ActivityTrackingReportController : BaseAdminPluginController
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ExportCsv(ExportModel model)
     {
         var storeId = model.StoreId ?? _contextAccessor.StoreContext.CurrentStore.Id;

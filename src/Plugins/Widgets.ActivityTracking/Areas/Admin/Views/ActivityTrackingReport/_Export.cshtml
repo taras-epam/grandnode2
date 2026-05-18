@@ -1,6 +1,7 @@
 @model Widgets.ActivityTracking.Models.ExportModel
 
 <form method="post" asp-action="ExportCsv" asp-controller="ActivityTrackingReport" asp-area="Admin">
+    @Html.AntiForgeryToken()
     <div class="row mb-3">
         <div class="col-md-3">
             <label>From</label>
