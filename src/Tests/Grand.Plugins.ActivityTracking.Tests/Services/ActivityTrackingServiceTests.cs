@@ -1,4 +1,6 @@
+using Grand.Business.Core.Interfaces.Customers;
 using Grand.Data;
+using Grand.Domain.Customers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Widgets.ActivityTracking.Domain;
@@ -10,13 +12,15 @@ namespace Grand.Plugins.ActivityTracking.Tests.Services;
 public class ActivityTrackingServiceTests
 {
     private Mock<IRepository<UserActivityEvent>> _repositoryMock;
+    private Mock<ICustomerService> _customerServiceMock;
     private ActivityTrackingService _service;
 
     [TestInitialize]
     public void Init()
     {
         _repositoryMock = new Mock<IRepository<UserActivityEvent>>();
-        _service = new ActivityTrackingService(_repositoryMock.Object);
+        _customerServiceMock = new Mock<ICustomerService>();
+        _service = new ActivityTrackingService(_repositoryMock.Object, _customerServiceMock.Object);
     }
 
     [TestMethod]
@@ -150,13 +154,17 @@ public class ActivityTrackingServiceTests
             }
         };
         _repositoryMock.Setup(r => r.Table).Returns(data.AsQueryable());
+        _customerServiceMock
+            .Setup(cs => cs.GetCustomerById("c1"))
+            .ReturnsAsync(new Customer { Id = "c1", Email = "test@example.com" });
 
         var csv = await _service.ExportToCsvAsync("s1", now.AddDays(-1), now.AddDays(1));
 
         Assert.IsNotNull(csv);
         Assert.IsTrue(csv.Length > 0);
         var text = System.Text.Encoding.UTF8.GetString(csv);
-        StringAssert.Contains(text, "timestamp");  // header row
-        StringAssert.Contains(text, "page_view");   // data row
+        StringAssert.Contains(text, "timestamp");      // header row
+        StringAssert.Contains(text, "customerEmail");  // new header column
+        StringAssert.Contains(text, "page_view");      // data row
     }
 }

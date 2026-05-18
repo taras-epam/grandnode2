@@ -1,3 +1,4 @@
+using Grand.Business.Core.Interfaces.Customers;
 using Grand.Data;
 using Grand.Domain;
 using Widgets.ActivityTracking.Domain;
@@ -8,10 +9,14 @@ namespace Widgets.ActivityTracking.Services;
 public class ActivityTrackingService : IActivityTrackingService
 {
     private readonly IRepository<UserActivityEvent> _repository;
+    private readonly ICustomerService _customerService;
 
-    public ActivityTrackingService(IRepository<UserActivityEvent> repository)
+    public ActivityTrackingService(
+        IRepository<UserActivityEvent> repository,
+        ICustomerService customerService)
     {
         _repository = repository;
+        _customerService = customerService;
     }
 
     public async Task SaveEventsAsync(IList<UserActivityEvent> events)
@@ -70,7 +75,7 @@ public class ActivityTrackingService : IActivityTrackingService
             await _repository.DeleteAsync(evt);
     }
 
-    public Task<byte[]> ExportToCsvAsync(
+    public async Task<byte[]> ExportToCsvAsync(
         string storeId, DateTime from, DateTime to, IList<string> eventTypes = null)
     {
         var query = _repository.Table
@@ -81,14 +86,26 @@ public class ActivityTrackingService : IActivityTrackingService
 
         var rows = query.OrderBy(x => x.CreatedOnUtc).ToList();
 
+        var customerIds = rows.Select(r => r.CustomerId).Distinct().ToList();
+        var customerEmails = new Dictionary<string, string>();
+        foreach (var id in customerIds)
+        {
+            if (!string.IsNullOrEmpty(id))
+            {
+                var customer = await _customerService.GetCustomerById(id);
+                customerEmails[id] = customer?.Email ?? "";
+            }
+        }
+
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("timestamp,customerId,sessionId,eventType,pageUrl,productId,productName,searchQuery,scrollDepthPercent,timeOnPageSeconds");
+        sb.AppendLine("timestamp,customerId,customerEmail,sessionId,eventType,pageUrl,productId,productName,searchQuery,scrollDepthPercent,timeOnPageSeconds");
 
         foreach (var e in rows)
         {
             sb.AppendLine(string.Join(",",
                 e.CreatedOnUtc.ToString("o"),
                 Escape(e.CustomerId),
+                Escape(customerEmails.GetValueOrDefault(e.CustomerId, "")),
                 Escape(e.SessionId),
                 Escape(e.EventType),
                 Escape(e.PageUrl),
@@ -99,7 +116,7 @@ public class ActivityTrackingService : IActivityTrackingService
                 e.TimeOnPageSeconds?.ToString() ?? ""));
         }
 
-        return Task.FromResult(System.Text.Encoding.UTF8.GetBytes(sb.ToString()));
+        return System.Text.Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     private static string Escape(string value)

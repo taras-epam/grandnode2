@@ -57,6 +57,9 @@ public class ActivityTrackingController : Controller
         if (batch.Count > settings.MaxBatchSize)
             return BadRequest();
 
+        if (batch.Any(dto => string.IsNullOrEmpty(dto.EventType) || string.IsNullOrEmpty(dto.PageUrl)))
+            return BadRequest();
+
         var ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
         var ua = _httpContextAccessor.HttpContext?.Request.Headers["User-Agent"].ToString();
 

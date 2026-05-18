@@ -164,4 +164,26 @@ public class ActivityTrackingControllerTests
 
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
     }
+
+    [TestMethod]
+    public async Task Track_BatchWithMissingEventType_ReturnsBadRequest()
+    {
+        var storeId = "s1";
+        SetupStore(storeId);
+        _settingServiceMock
+            .Setup(s => s.LoadSetting<ActivityTrackingSettings>(storeId))
+            .ReturnsAsync(new ActivityTrackingSettings { IsEnabled = true, MaxBatchSize = 50 });
+
+        var customer = new Customer { Id = "c1" };
+        SetupCustomer(customer);
+        _groupServiceMock.Setup(g => g.IsRegistered(customer)).ReturnsAsync(true);
+
+        var batch = new List<ActivityEventDto> {
+            new() { EventType = "", PageUrl = "/home" }  // missing EventType
+        };
+
+        var result = await _controller.Track(batch);
+
+        Assert.IsInstanceOfType(result, typeof(BadRequestResult));
+    }
 }
