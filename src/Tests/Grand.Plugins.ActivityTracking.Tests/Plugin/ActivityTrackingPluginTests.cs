@@ -5,7 +5,6 @@ using Grand.SharedKernel.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Widgets.ActivityTracking;
-using TestContext = NUnit.Framework.TestContext;
 
 namespace Grand.Plugins.ActivityTracking.Tests.Plugin;
 
@@ -19,11 +18,21 @@ public class ActivityTrackingPluginTests
     [TestInitialize]
     public void Init()
     {
-        var pluginPaths = Path.Combine(TestContext.CurrentContext.TestDirectory, CommonPath.AppData, CommonPath.InstalledPluginsFile);
+        var pluginPaths = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, CommonPath.AppData, CommonPath.InstalledPluginsFile);
         PluginPaths.Initialize(pluginPaths);
 
         _settingServiceMock = new Mock<ISettingService>();
+        _settingServiceMock.Setup(s => s.SaveSetting(It.IsAny<ActivityTrackingSettings>(), It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
+        _settingServiceMock.Setup(s => s.DeleteSetting<ActivityTrackingSettings>())
+            .Returns(Task.CompletedTask);
+
         _translateResourceMock = new Mock<IPluginTranslateResource>();
+        _translateResourceMock.Setup(t => t.AddOrUpdatePluginTranslateResource(It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
+        _translateResourceMock.Setup(t => t.DeletePluginTranslationResource(It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
+
         _plugin = new ActivityTrackingPlugin(
             _settingServiceMock.Object,
             _translateResourceMock.Object);
