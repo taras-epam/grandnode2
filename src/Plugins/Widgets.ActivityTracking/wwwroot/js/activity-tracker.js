@@ -49,7 +49,10 @@
     }, { passive: true });
 
     // Page exit
+    var exitFired = false;
     function onExit() {
+      if (exitFired) return;
+      exitFired = true;
       push('page_exit', {
         scrollDepthPercent: maxScrollDepth,
         timeOnPageSeconds: Math.round((Date.now() - pageStart) / 1000)

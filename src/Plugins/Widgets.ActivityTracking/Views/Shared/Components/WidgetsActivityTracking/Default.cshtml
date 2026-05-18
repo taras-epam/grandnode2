@@ -1,7 +1,7 @@
 @model Widgets.ActivityTracking.Models.TrackerConfigModel
 <script>
   window._activityTrackerConfig = {
-    endpoint: '@Model.Endpoint',
+    endpoint: @Json.Serialize(Model.Endpoint),
     flushInterval: @Model.FlushIntervalSeconds,
     maxBatchSize: @Model.MaxBatchSize
   };
