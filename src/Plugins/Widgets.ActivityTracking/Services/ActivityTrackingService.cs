@@ -23,7 +23,7 @@ public class ActivityTrackingService : IActivityTrackingService
             await _repository.InsertAsync(evt);
     }
 
-    public Task<IPagedList<UserActivityEvent>> GetEventsAsync(
+    public async Task<IPagedList<UserActivityEvent>> GetEventsAsync(
         string customerId = null, string storeId = null, string eventType = null,
         DateTime? from = null, DateTime? to = null, int pageIndex = 0, int pageSize = 50)
     {
@@ -46,11 +46,7 @@ public class ActivityTrackingService : IActivityTrackingService
 
         query = query.OrderByDescending(x => x.CreatedOnUtc);
 
-        var totalCount = query.Count();
-        var items = query.Skip(pageIndex * pageSize).Take(pageSize).ToList();
-
-        return Task.FromResult<IPagedList<UserActivityEvent>>(
-            new PagedList<UserActivityEvent>(items, pageIndex, pageSize, totalCount));
+        return await PagedList<UserActivityEvent>.Create(query, pageIndex, pageSize);
     }
 
     public Task<IList<ActivitySummaryItem>> GetSummaryAsync(string storeId, DateTime from, DateTime to)
