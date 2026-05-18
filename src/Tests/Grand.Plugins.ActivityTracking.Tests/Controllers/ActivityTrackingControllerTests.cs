@@ -1,4 +1,5 @@
 using Grand.Business.Core.Interfaces.Common.Configuration;
+using Grand.Business.Core.Interfaces.Common.Directory;
 using Grand.Domain.Customers;
 using Grand.Domain.Stores;
 using Grand.Infrastructure;
@@ -21,6 +22,7 @@ public class ActivityTrackingControllerTests
     private Mock<ISettingService> _settingServiceMock;
     private Mock<IContextAccessor> _contextAccessorMock;
     private Mock<IHttpContextAccessor> _httpContextAccessorMock;
+    private Mock<IGroupService> _groupServiceMock;
     private ActivityTrackingController _controller;
 
     [TestInitialize]
@@ -30,6 +32,7 @@ public class ActivityTrackingControllerTests
         _settingServiceMock = new Mock<ISettingService>();
         _contextAccessorMock = new Mock<IContextAccessor>();
         _httpContextAccessorMock = new Mock<IHttpContextAccessor>();
+        _groupServiceMock = new Mock<IGroupService>();
 
         _serviceMock.Setup(s => s.SaveEventsAsync(It.IsAny<IList<UserActivityEvent>>()))
             .Returns(Task.CompletedTask);
@@ -38,7 +41,8 @@ public class ActivityTrackingControllerTests
             _serviceMock.Object,
             _settingServiceMock.Object,
             _contextAccessorMock.Object,
-            _httpContextAccessorMock.Object);
+            _httpContextAccessorMock.Object,
+            _groupServiceMock.Object);
     }
 
     private void SetupStore(string storeId = "s1")
@@ -92,12 +96,33 @@ public class ActivityTrackingControllerTests
     }
 
     [TestMethod]
+    public async Task Track_WhenGuestCustomerWithValidId_Returns204()
+    {
+        var storeId = "s1";
+        SetupStore(storeId);
+        _settingServiceMock
+            .Setup(s => s.LoadSetting<ActivityTrackingSettings>(storeId))
+            .ReturnsAsync(new ActivityTrackingSettings { IsEnabled = true });
+
+        // Guest customer has a valid Id but is NOT registered
+        var guestCustomer = new Customer { Id = "guest-123" };
+        SetupCustomer(guestCustomer);
+        _groupServiceMock.Setup(g => g.IsRegistered(guestCustomer)).ReturnsAsync(false);
+
+        var result = await _controller.Track(new List<ActivityEventDto> { new() { EventType = "page_view" } });
+
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
+    }
+
+    [TestMethod]
     public async Task Track_ValidBatch_CallsSaveEventsAsync()
     {
         var storeId = "s1";
         var customerId = "c1";
         SetupStore(storeId);
-        SetupCustomer(new Customer { Id = customerId });
+        var registeredCustomer = new Customer { Id = customerId };
+        SetupCustomer(registeredCustomer);
+        _groupServiceMock.Setup(g => g.IsRegistered(It.IsAny<Customer>())).ReturnsAsync(true);
         _settingServiceMock
             .Setup(s => s.LoadSetting<ActivityTrackingSettings>(storeId))
             .ReturnsAsync(new ActivityTrackingSettings { IsEnabled = true, MaxBatchSize = 50 });
@@ -126,6 +151,7 @@ public class ActivityTrackingControllerTests
         var storeId = "s1";
         SetupStore(storeId);
         SetupCustomer(new Customer { Id = "c1" });
+        _groupServiceMock.Setup(g => g.IsRegistered(It.IsAny<Customer>())).ReturnsAsync(true);
         _settingServiceMock
             .Setup(s => s.LoadSetting<ActivityTrackingSettings>(storeId))
             .ReturnsAsync(new ActivityTrackingSettings { IsEnabled = true, MaxBatchSize = 2 });

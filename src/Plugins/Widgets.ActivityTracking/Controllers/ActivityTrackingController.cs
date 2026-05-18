@@ -1,4 +1,5 @@
 using Grand.Business.Core.Interfaces.Common.Configuration;
+using Grand.Business.Core.Interfaces.Common.Directory;
 using Grand.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ public class ActivityTrackingController : Controller
     private readonly ISettingService _settingService;
     private readonly IContextAccessor _contextAccessor;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IGroupService _groupService;
     private readonly ILogger<ActivityTrackingController> _logger;
 
     public ActivityTrackingController(
@@ -23,12 +25,14 @@ public class ActivityTrackingController : Controller
         ISettingService settingService,
         IContextAccessor contextAccessor,
         IHttpContextAccessor httpContextAccessor,
+        IGroupService groupService,
         ILogger<ActivityTrackingController> logger = null)
     {
         _service = service;
         _settingService = settingService;
         _contextAccessor = contextAccessor;
         _httpContextAccessor = httpContextAccessor;
+        _groupService = groupService;
         _logger = logger;
     }
 
@@ -42,7 +46,9 @@ public class ActivityTrackingController : Controller
             return NoContent();
 
         var customer = _contextAccessor.WorkContext.CurrentCustomer;
-        if (customer == null || string.IsNullOrEmpty(customer.Id))
+        if (customer == null)
+            return NoContent();
+        if (!await _groupService.IsRegistered(customer))
             return NoContent();
 
         if (batch == null || batch.Count == 0)
