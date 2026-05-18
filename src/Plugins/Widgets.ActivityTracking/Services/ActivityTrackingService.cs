@@ -14,8 +14,14 @@ public class ActivityTrackingService : IActivityTrackingService
         _repository = repository;
     }
 
-    public Task SaveEventsAsync(IList<UserActivityEvent> events)
-        => throw new NotImplementedException();
+    public async Task SaveEventsAsync(IList<UserActivityEvent> events)
+    {
+        if (events == null || events.Count == 0)
+            return;
+
+        foreach (var evt in events)
+            await _repository.InsertAsync(evt);
+    }
 
     public Task<IPagedList<UserActivityEvent>> GetEventsAsync(
         string customerId = null, string storeId = null, string eventType = null,
