@@ -11,8 +11,8 @@ public class ActivitySummaryItem
 public class ActivityReportModel
 {
     public IList<ActivitySummaryItem> Summary { get; set; } = new List<ActivitySummaryItem>();
-    public DateTime From { get; set; } = DateTime.UtcNow.AddDays(-30);
-    public DateTime To { get; set; } = DateTime.UtcNow;
+    public DateTime From { get; set; }
+    public DateTime To { get; set; }
 }
 
 public class EventLogModel
@@ -36,8 +36,8 @@ public class ByCustomerModel
 public class ExportModel
 {
     public string StoreId { get; set; }
-    public DateTime From { get; set; } = DateTime.UtcNow.AddDays(-30);
-    public DateTime To { get; set; } = DateTime.UtcNow;
+    public DateTime From { get; set; }
+    public DateTime To { get; set; }
     public IList<string> EventTypes { get; set; } = new List<string>();
 }
 

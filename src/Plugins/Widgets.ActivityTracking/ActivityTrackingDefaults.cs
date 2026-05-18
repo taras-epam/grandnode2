@@ -3,6 +3,7 @@ namespace Widgets.ActivityTracking;
 public static class ActivityTrackingDefaults
 {
     public const string SystemName = "Widgets.ActivityTracking";
+    public const string FriendlyName = "Widgets.ActivityTracking.FriendlyName";
     public const string ConfigurationUrl = "/Admin/ActivityTrackingConfig/Configure";
     public const string ComponentName = "WidgetsActivityTracking";
 
