@@ -105,4 +105,58 @@ public class ActivityTrackingServiceTests
         Assert.AreEqual(10, result.TotalCount);
         Assert.AreEqual(3, result.Count);
     }
+
+    [TestMethod]
+    public async Task GetSummaryAsync_ReturnsCounts_GroupedByEventType()
+    {
+        var now = DateTime.UtcNow;
+        var data = new List<UserActivityEvent> {
+            new() { StoreId = "s1", EventType = "page_view",   CreatedOnUtc = now },
+            new() { StoreId = "s1", EventType = "page_view",   CreatedOnUtc = now },
+            new() { StoreId = "s1", EventType = "add_to_cart", CreatedOnUtc = now },
+            new() { StoreId = "s2", EventType = "page_view",   CreatedOnUtc = now }  // different store
+        };
+        _repositoryMock.Setup(r => r.Table).Returns(data.AsQueryable());
+
+        var result = await _service.GetSummaryAsync("s1", now.AddDays(-1), now.AddDays(1));
+
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual(2, result.Single(x => x.EventType == "page_view").Count);
+        Assert.AreEqual(1, result.Single(x => x.EventType == "add_to_cart").Count);
+    }
+
+    [TestMethod]
+    public async Task PurgeExpiredEventsAsync_DeletesEventsOlderThanRetentionDays()
+    {
+        var old = new UserActivityEvent { Id = "old", CreatedOnUtc = DateTime.UtcNow.AddDays(-100) };
+        var recent = new UserActivityEvent { Id = "new", CreatedOnUtc = DateTime.UtcNow.AddDays(-1) };
+        var data = new List<UserActivityEvent> { old, recent };
+        _repositoryMock.Setup(r => r.Table).Returns(data.AsQueryable());
+
+        await _service.PurgeExpiredEventsAsync(retentionDays: 90);
+
+        _repositoryMock.Verify(r => r.DeleteAsync(old), Times.Once);
+        _repositoryMock.Verify(r => r.DeleteAsync(recent), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task ExportToCsvAsync_ReturnsCsvBytes_WithHeaderRow()
+    {
+        var now = DateTime.UtcNow;
+        var data = new List<UserActivityEvent> {
+            new() {
+                StoreId = "s1", EventType = "page_view", CustomerId = "c1",
+                PageUrl = "/home", CreatedOnUtc = now
+            }
+        };
+        _repositoryMock.Setup(r => r.Table).Returns(data.AsQueryable());
+
+        var csv = await _service.ExportToCsvAsync("s1", now.AddDays(-1), now.AddDays(1));
+
+        Assert.IsNotNull(csv);
+        Assert.IsTrue(csv.Length > 0);
+        var text = System.Text.Encoding.UTF8.GetString(csv);
+        StringAssert.Contains(text, "timestamp");  // header row
+        StringAssert.Contains(text, "page_view");   // data row
+    }
 }
