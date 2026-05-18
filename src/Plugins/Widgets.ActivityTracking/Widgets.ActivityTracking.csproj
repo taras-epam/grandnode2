@@ -34,6 +34,9 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <None Update="js\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="logo.jpg">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

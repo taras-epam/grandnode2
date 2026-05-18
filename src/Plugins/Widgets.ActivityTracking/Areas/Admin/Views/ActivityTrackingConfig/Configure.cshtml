@@ -3,6 +3,12 @@
 }
 @model Widgets.ActivityTracking.Models.ConfigurationModel
 
+<div class="mb-3">
+    <a href="/Admin/ActivityTrackingReport/Index" class="btn btn-info">
+        <i class="fas fa-chart-bar"></i> View Activity Report
+    </a>
+</div>
+
 @await Component.InvokeAsync("StoreScope")
 
 <form asp-controller="ActivityTrackingConfig" asp-action="Configure" method="post">
