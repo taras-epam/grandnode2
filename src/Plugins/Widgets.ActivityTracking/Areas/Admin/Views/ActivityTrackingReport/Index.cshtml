@@ -1,0 +1,115 @@
+@{
+    Layout = "_AdminLayout";
+}
+@model Widgets.ActivityTracking.Models.ActivityReportModel
+
+<div class="content-header">
+    <div class="container-fluid">
+        <h1>@Loc["Widgets.ActivityTracking.FriendlyName"] &mdash; Reports</h1>
+    </div>
+</div>
+
+<div class="content">
+    <div class="container-fluid">
+
+        <ul class="nav nav-tabs" id="activityTabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-tab="overview" href="#tab-overview" role="tab">Overview</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-tab="eventlog" href="#tab-eventlog" role="tab">Event Log</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-tab="bycustomer" href="#tab-bycustomer" role="tab">By Customer</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-tab="export" href="#tab-export" role="tab">Export</a>
+            </li>
+        </ul>
+
+        <div class="tab-content" style="padding-top:20px;">
+
+            <!-- Overview tab (server-rendered) -->
+            <div id="tab-overview" class="tab-pane show active">
+                <div class="row">
+                    @foreach (var item in Model.Summary)
+                    {
+                        <div class="col-md-3">
+                            <div class="card text-center p-3 mb-3">
+                                <h3>@item.Count</h3>
+                                <p>@item.EventType.Replace("_", " ")</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+                @if (!Model.Summary.Any())
+                {
+                    <p class="text-muted">No events in the last 30 days.</p>
+                }
+            </div>
+
+            <!-- Event Log tab (AJAX) -->
+            <div id="tab-eventlog" class="tab-pane" style="display:none;">
+                <div id="eventlog-container">
+                    <p class="text-muted">Click the Event Log tab to load.</p>
+                </div>
+            </div>
+
+            <!-- By Customer tab (AJAX) -->
+            <div id="tab-bycustomer" class="tab-pane" style="display:none;">
+                <div id="bycustomer-container">
+                    <form id="bycustomer-form" class="mb-3">
+                        <div class="input-group" style="max-width:400px;">
+                            <input type="email" id="customer-email-input" class="form-control" placeholder="Customer email" />
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="submit">Search</button>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="bycustomer-results"></div>
+                </div>
+            </div>
+
+            <!-- Export tab (AJAX) -->
+            <div id="tab-export" class="tab-pane" style="display:none;">
+                <div id="export-container">
+                    <p class="text-muted">Click the Export tab to load.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('[data-tab]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+        e.preventDefault();
+        document.querySelectorAll('.tab-pane').forEach(function (p) { p.style.display = 'none'; p.classList.remove('show', 'active'); });
+        document.querySelectorAll('.nav-link').forEach(function (l) { l.classList.remove('active'); });
+        this.classList.add('active');
+        var pane = document.getElementById('tab-' + this.dataset.tab);
+        pane.style.display = '';
+        pane.classList.add('show', 'active');
+
+        if (this.dataset.tab === 'eventlog' && !pane.dataset.loaded) {
+            fetch('@Url.Action("EventLog", "ActivityTrackingReport", new { area = "Admin" })')
+                .then(function (r) { return r.text(); })
+                .then(function (html) { document.getElementById('eventlog-container').innerHTML = html; pane.dataset.loaded = '1'; });
+        }
+        if (this.dataset.tab === 'export' && !pane.dataset.loaded) {
+            fetch('@Url.Action("Export", "ActivityTrackingReport", new { area = "Admin" })')
+                .then(function (r) { return r.text(); })
+                .then(function (html) { document.getElementById('export-container').innerHTML = html; pane.dataset.loaded = '1'; });
+        }
+    });
+});
+
+document.getElementById('bycustomer-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('customer-email-input').value;
+    fetch('@Url.Action("ByCustomer", "ActivityTrackingReport", new { area = "Admin" })' + '?customerEmail=' + encodeURIComponent(email))
+        .then(function (r) { return r.text(); })
+        .then(function (html) { document.getElementById('bycustomer-results').innerHTML = html; });
+});
+</script>

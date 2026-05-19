@@ -1,0 +1,9 @@
+@model Widgets.ActivityTracking.Models.TrackerConfigModel
+<script>
+  window._activityTrackerConfig = {
+    endpoint: @Json.Serialize(Model.Endpoint),
+    flushInterval: @Model.FlushIntervalSeconds,
+    maxBatchSize: @Model.MaxBatchSize
+  };
+</script>
+<script src="~/Plugins/Widgets.ActivityTracking/js/activity-tracker.js" defer></script>

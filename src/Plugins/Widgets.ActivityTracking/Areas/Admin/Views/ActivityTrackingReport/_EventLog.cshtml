@@ -1,0 +1,54 @@
+@model Widgets.ActivityTracking.Models.EventLogModel
+
+<form method="get" asp-action="EventLog" asp-controller="ActivityTrackingReport" asp-area="Admin" class="mb-3">
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <input name="customerId" value="@Model.FilterCustomerId" placeholder="Customer ID" class="form-control" style="width:160px;" />
+        <select name="eventType" class="form-control" style="width:160px;">
+            <option value="">All event types</option>
+            @foreach (var t in Widgets.ActivityTracking.ActivityTrackingDefaults.AllEventTypes)
+            {
+                if (Model.FilterEventType == t)
+                {
+                    <option value="@t" selected="selected">@t.Replace("_", " ")</option>
+                }
+                else
+                {
+                    <option value="@t">@t.Replace("_", " ")</option>
+                }
+            }
+        </select>
+        <input name="from" type="date" value="@Model.FilterFrom?.ToString("yyyy-MM-dd")" class="form-control" style="width:140px;" />
+        <input name="to" type="date" value="@Model.FilterTo?.ToString("yyyy-MM-dd")" class="form-control" style="width:140px;" />
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+<table class="table table-bordered table-striped table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Time (UTC)</th>
+            <th>Customer ID</th>
+            <th>Event</th>
+            <th>Page / Product</th>
+            <th>Session</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var e in Model.Events)
+        {
+            <tr>
+                <td>@e.CreatedOnUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td><small>@e.CustomerId</small></td>
+                <td><span class="badge bg-primary">@e.EventType</span></td>
+                <td>@(e.ProductName ?? e.PageUrl)</td>
+                <td><small class="text-muted">@e.SessionId</small></td>
+            </tr>
+        }
+        @if (!Model.Events.Any())
+        {
+            <tr><td colspan="5" class="text-center text-muted">No events found.</td></tr>
+        }
+    </tbody>
+</table>
+
+<p class="text-muted">Showing @Model.Events.Count of @Model.TotalCount total events (page @(Model.PageIndex + 1)).</p>

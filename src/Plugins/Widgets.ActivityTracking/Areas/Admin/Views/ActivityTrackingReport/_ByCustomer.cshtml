@@ -1,0 +1,33 @@
+@model Widgets.ActivityTracking.Models.ByCustomerModel
+
+@if (Model.Events.Any())
+{
+    var sessions = Model.Events.GroupBy(e => e.SessionId).OrderByDescending(g => g.Max(e => e.CreatedOnUtc));
+    <p>Found <strong>@Model.Events.Count</strong> events across <strong>@sessions.Count()</strong> sessions for <em>@Model.CustomerEmail</em>.</p>
+
+    @foreach (var session in sessions)
+    {
+        <div class="card mb-3">
+            <div class="card-header">
+                Session: <code>@session.Key</code> &mdash;
+                @session.Min(e => e.CreatedOnUtc).ToString("yyyy-MM-dd HH:mm") to @session.Max(e => e.CreatedOnUtc).ToString("HH:mm")
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var e in session.OrderBy(x => x.CreatedOnUtc))
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <span class="badge bg-secondary">@e.EventType</span>
+                            @(e.ProductName ?? e.PageUrl)
+                        </span>
+                        <small class="text-muted">@e.CreatedOnUtc.ToString("HH:mm:ss")</small>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+}
+else if (!string.IsNullOrEmpty(Model.CustomerEmail))
+{
+    <p class="text-muted">No events found for <strong>@Model.CustomerEmail</strong>.</p>
+}

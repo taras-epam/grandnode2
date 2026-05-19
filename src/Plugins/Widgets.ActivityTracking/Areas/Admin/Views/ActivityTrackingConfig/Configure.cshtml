@@ -1,0 +1,63 @@
+@{
+    Layout = "_ConfigurePlugin";
+}
+@model Widgets.ActivityTracking.Models.ConfigurationModel
+
+<div class="mb-3">
+    <a href="/Admin/ActivityTrackingReport/Index" class="btn btn-info">
+        <i class="fas fa-chart-bar"></i> View Activity Report
+    </a>
+</div>
+
+@await Component.InvokeAsync("StoreScope")
+
+<form asp-controller="ActivityTrackingConfig" asp-action="Configure" method="post">
+<div class="form-horizonal">
+        <div class="form-body">
+            <div class="form-group">
+                <div class="col-md-4 col-sm-4 text-right">
+                    <admin-label asp-for="IsEnabled" class="control-label" />
+                </div>
+                <div class="col-md-8 col-sm-8">
+                    <label class="mt-checkbox mt-checkbox-outline control control-checkbox">
+                        <admin-input asp-for="IsEnabled" />
+                        <div class="control__indicator"></div>
+                    </label>
+                    <span asp-validation-for="IsEnabled"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-md-4 col-sm-4 text-right">
+                    <admin-label asp-for="FlushIntervalSeconds" class="control-label" />
+                </div>
+                <div class="col-md-8 col-sm-8">
+                    <admin-input asp-for="FlushIntervalSeconds" />
+                    <span asp-validation-for="FlushIntervalSeconds"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-md-4 col-sm-4 text-right">
+                    <admin-label asp-for="MaxBatchSize" class="control-label" />
+                </div>
+                <div class="col-md-8 col-sm-8">
+                    <admin-input asp-for="MaxBatchSize" />
+                    <span asp-validation-for="MaxBatchSize"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-md-4 col-sm-4 text-right">
+                    <admin-label asp-for="RetentionDays" class="control-label" />
+                </div>
+                <div class="col-md-8 col-sm-8">
+                    <admin-input asp-for="RetentionDays" />
+                    <span asp-validation-for="RetentionDays"></span>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions">
+            <div class="offset-md-3 offset-sm-3 col-md-9 col-sm-9">
+                <input type="submit" name="save" class="btn green" value="@Loc["Admin.Common.Save"]" />
+            </div>
+        </div>
+    </div>
+</form>
